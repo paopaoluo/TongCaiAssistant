@@ -1,0 +1,32 @@
+# Local builds and test outputs
+/build/
+/qa/
+node_modules/
+__pycache__/
+*.pyc
+*.log
+*.exe
+*.dll
+*.nupkg
+*.pdb
+*.zip
+*.lnk
+.env
+.env.*
+/local/
+/private/
+# Projects, material tables and drawings stay on the user's machine.
+*.tcproj
+*.bak
+*.dbf
+*.fpt
+*.cdx
+*.sqlite*
+*.xls
+*.xlsx
+*.csv
+*.dwg
+*.dxf
+*.tmp
+*.pem
+*.pfx

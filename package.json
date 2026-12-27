@@ -1,0 +1,26 @@
+{
+  "name": "tongcai-assistant",
+  "version": "2.2.0",
+  "description": "统材助手 · Windows 配管材料统计、法兰配套、旧表核对和 CAD 输出",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "bundle": "node tools/bundle.cjs",
+    "build": "node tools/build.cjs",
+    "test": "node --test --test-reporter=spec tests/*.test.cjs",
+    "test:ui": "node tools/bundle.cjs && node tests/settings.cjs && node tests/acceptance.cjs",
+    "test:native": "python tools/test-native.py",
+    "installer": "python tools/package.py",
+    "demo": "node tools/demo-libraries.cjs"
+  },
+  "dependencies": {
+    "jszip": "3.10.1"
+  },
+  "devDependencies": {
+    "playwright": "1.57.0"
+  },
+  "repository": "github:paopaoluo/TongCaiAssistant"
+}

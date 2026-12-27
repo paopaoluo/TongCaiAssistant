@@ -1,0 +1,28 @@
+{
+  "version": "2.2",
+  "sdk": "Microsoft.Web.WebView2.1.0.4402.50.nupkg",
+  "sdkSha256": "ce932a5fc2e49a050839434eec3d31f8ff0b7cb8e2ffcc79cb541b256f4b1f2b",
+  "languageSha256": "e0b0b350e2245f3c5e65586dfe43d574f6e7f06f2261149aba284954b3fc9a8d",
+  "appFiles": [
+    "统材助手.exe",
+    "Microsoft.Web.WebView2.Core.dll",
+    "Microsoft.Web.WebView2.WinForms.dll",
+    "WebView2Loader.dll",
+    "JSZip-LICENSE.md",
+    "LICENSE.txt",
+    "NOTICE.txt",
+    "cad/TCID.lsp",
+    "cad/TCTags.mjs",
+    "使用说明.md",
+    "菜单与推定对照.md",
+    "升级说明.md",
+    "项目许可.txt"
+  ],
+  "changes": [
+    "新增设置与关于，可查看版本、内存和更新内容，直达社区、反馈与卸载。",
+    "自动更新和开机自启默认关闭。可手动检查新版并校验官方更新包。",
+    "保留经典布局，增加工作台外观、行距选择、跨页查找和键盘定位。",
+    "修正跨页系数、重复设备、口径冲突和过期附表的计量与导出。",
+    "支持从上一存档恢复独立副本，支持只导入自有 DBF 材料库。"
+  ]
+}

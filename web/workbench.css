@@ -1,0 +1,773 @@
+/* finesse · register=product · A=slate/teal with amber quantities · B=YaHei 13 tabular
+   C=MDI worksheet · D=keyboard focus · E=fine rules · SOUL=5 SPECTACLE=1 DENSITY=9 */
+
+/* Keep the classic window geometry and the native resize handles. */
+:root[data-appearance="modern"] main .child {
+  --wb-row: 30px;
+  --wb-heading: 32px;
+  --wb-title: 38px;
+  --wb-gap: 8px;
+  --wb-head: var(--tc-secondary, #e5edf3);
+  --wb-stripe: #f4f8fb;
+  --wb-hover: #eaf4f3;
+  --wb-rule: #dae4eb;
+  --wb-selected: #cae9e1;
+  --wb-edge: #6ca99d;
+  --wb-danger: var(--tc-danger, #993c29);
+  color: var(--tc-ink);
+  background: var(--tc-paper);
+  border: 1px solid var(--tc-line);
+  border-radius: 7px;
+  box-shadow: 0 1px 3px #1832490a;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-appearance="modern"][data-density="compact"] main .child {
+  --wb-row: 24px;
+  --wb-heading: 27px;
+  --wb-title: 34px;
+  --wb-gap: 6px;
+}
+:root[data-appearance="modern"] main .child.mini {
+  width: min(330px, 100%) !important;
+  height: calc(var(--wb-title) + 2px) !important;
+}
+:root[data-appearance="modern"] main .child.mini .winbar > :not(.ticon, .caption, .grow, [data-a="min"], [data-a="zoom"], [data-a="end"]) {
+  display: none;
+}
+:root[data-appearance="modern"] main .winbar {
+  background: var(--tc-paper);
+  color: var(--tc-ink);
+  border-bottom: 1px solid var(--tc-line);
+  height: var(--wb-title);
+  padding: 0 6px 0 12px;
+  gap: 4px;
+}
+:root[data-appearance="modern"] main .winbar .ticon {
+  width: 16px;
+  height: 15px;
+  border: 1.5px solid var(--tc-brand);
+  border-radius: 2px;
+  background:
+    linear-gradient(var(--tc-brand) 0 3px, transparent 3px 7px, var(--tc-brand) 7px 8px, transparent 8px),
+    linear-gradient(to right, transparent 4px, var(--tc-brand) 4px 5px, transparent 5px);
+}
+:root[data-appearance="modern"] main .winbar .caption {
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:root[data-appearance="modern"] main .winbar .proof {
+  margin-left: 6px;
+  font-size: 12px;
+}
+:root[data-appearance="modern"] main .winbar .titlepages {
+  margin: 0 8px;
+  white-space: nowrap;
+  color: var(--tc-muted);
+}
+:root[data-appearance="modern"] main .winbar button {
+  flex: none;
+  height: var(--control);
+  padding: 0 9px;
+  margin: 0;
+  font: inherit;
+  background: var(--tc-paper);
+  color: var(--tc-ink);
+  border: 1px solid var(--tc-line);
+  border-radius: 4px;
+  box-shadow: none;
+}
+:root[data-appearance="modern"] main .winbar > :is([data-a="min"], [data-a="zoom"], [data-a="end"]) {
+  min-width: 29px;
+  padding: 0;
+  color: var(--tc-muted);
+  background: transparent;
+  border-color: transparent;
+  font: 16px/1 "Segoe UI", sans-serif;
+}
+:root[data-appearance="modern"] main .winbar button:is(:hover, :active, [aria-pressed="true"]):enabled {
+  background: var(--tc-soft);
+  border-color: var(--wb-edge);
+  color: var(--tc-brand);
+}
+:root[data-appearance="modern"] main .winbar > [data-a="end"]:hover {
+  color: var(--tc-paper);
+  background: var(--wb-danger);
+  border-color: var(--wb-danger);
+}
+:root[data-appearance="modern"] main .winbar .entry-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  margin-right: 8px;
+}
+:root[data-appearance="modern"] main .winbar .live-tag {
+  min-width: 0;
+  max-width: min(20vw, 260px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--tc-brand);
+  font-weight: 600;
+}
+:root[data-appearance="modern"] main .winbar .fast-find {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 2px;
+  width: clamp(194px, 17vw, 248px);
+  min-width: 145px;
+  height: var(--control);
+  padding-left: 7px;
+  color: var(--tc-muted);
+  background: var(--tc-paper);
+  border: 1px solid #b8ccd8;
+  border-radius: 5px;
+}
+:root[data-appearance="modern"] main .winbar .fast-find:focus-within {
+  outline: 2px solid var(--tc-brand);
+  outline-offset: -1px;
+}
+:root[data-appearance="modern"] main .winbar .fast-find input {
+  width: 100%;
+  height: calc(var(--control) - 2px);
+  padding: 0 5px;
+  font: inherit;
+  color: var(--tc-ink);
+  background: transparent;
+  outline: none;
+  border: 0;
+  box-shadow: none;
+}
+:root[data-appearance="modern"] main .winbar .entry-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+:root[data-appearance="modern"] main .winbar .fast-find button {
+  width: 25px;
+  min-width: 0;
+  height: calc(var(--control) - 2px);
+  padding: 0;
+  border: none;
+  color: var(--tc-brand);
+  background: transparent;
+}
+:root[data-appearance="modern"] main .wincontent {
+  min-width: 0;
+  color: var(--tc-ink);
+  background: var(--tc-paper);
+}
+:root[data-appearance="modern"] main .child :is(.sheet-scroll, .op, .wincontent)::-webkit-scrollbar {
+  width: 13px;
+  height: 13px;
+}
+:root[data-appearance="modern"] main .child :is(.sheet-scroll, .op, .wincontent)::-webkit-scrollbar-track,
+:root[data-appearance="modern"] main .child :is(.sheet-scroll, .op, .wincontent)::-webkit-scrollbar-corner {
+  background: var(--tc-bg);
+}
+:root[data-appearance="modern"] main .child :is(.sheet-scroll, .op, .wincontent)::-webkit-scrollbar-thumb {
+  background: #9eb3c1;
+  border: 2px solid var(--tc-bg);
+  border-radius: 9px;
+}
+:root[data-appearance="modern"] main .child :is(.sheet-scroll, .op, .wincontent)::-webkit-scrollbar-thumb:hover {
+  background: var(--tc-muted);
+}
+
+/* Worksheet. Scroll padding reserves the sticky header and frozen columns
+   when the browser moves focus with Tab, Shift+Tab or the arrow keys. */
+:root[data-appearance="modern"] main .child .sheet-scroll {
+  border-color: var(--tc-line);
+  background: var(--tc-paper);
+  scroll-padding: var(--wb-heading) 0 0 11px;
+  isolation: isolate;
+}
+:root[data-appearance="modern"] main .entry-layout .entry-grid {
+  --wb-marker: 11px;
+  --wb-tag: 181px;
+  scroll-padding-left: calc(var(--wb-marker) + var(--wb-tag));
+}
+:root[data-appearance="modern"] main .child .fox {
+  /* Regular sheets also set the legacy row height inline. */
+  --rowheight: var(--wb-row) !important;
+  color: var(--tc-ink);
+  line-height: 1.35;
+  background: var(--tc-paper);
+}
+:root[data-appearance="modern"] main .child .regular .fox {
+  min-width: 100%;
+}
+:root[data-appearance="modern"] main .fox :is(th, td) {
+  padding: 0 6px;
+  height: var(--wb-row);
+  border-color: var(--wb-rule);
+  vertical-align: middle;
+}
+:root[data-appearance="modern"] main .fox th {
+  height: var(--wb-heading);
+  padding: 0 3px;
+  font-weight: 600;
+  color: var(--tc-ink);
+  background: var(--wb-head);
+  border-color: var(--tc-line);
+  border-bottom-color: #afc2cf;
+}
+:root[data-appearance="modern"] main .fox tr {
+  --cell: var(--tc-paper);
+  --quantity: var(--tc-warm);
+}
+:root[data-appearance="modern"] main .fox tr:nth-child(even) {
+  --cell: var(--wb-stripe);
+}
+:root[data-appearance="modern"] main .fox td {
+  background: var(--cell);
+}
+:root[data-appearance="modern"] main .fox td:has(> input) {
+  padding: 0;
+}
+:root[data-appearance="modern"] main .fox td input {
+  height: calc(var(--wb-row) - 1px);
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0 6px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  transition: none;
+}
+:root[data-appearance="modern"] main .fox td input::placeholder {
+  opacity: 1;
+  color: var(--tc-muted);
+}
+:root[data-appearance="modern"] main .fox :is(td.marker, th:first-child, tr.spacer td:first-child) {
+  background: var(--wb-head);
+  padding: 0;
+  border-right-color: var(--tc-line);
+}
+:root[data-appearance="modern"] main .fox tr.on td.marker {
+  background: var(--tc-brand);
+}
+:root[data-appearance="modern"] main .fox tr.on .marker::after {
+  border-left-color: var(--tc-paper);
+}
+:root[data-appearance="modern"] main .entry-layout .fox :is(th:nth-child(2), td.c-tag, tr.spacer td:nth-child(2)) {
+  position: sticky;
+  left: var(--wb-marker);
+  border-right-color: #9fb6c4;
+}
+:root[data-appearance="modern"] main .entry-layout .fox :is(td.c-tag, tr.spacer td:nth-child(2)) {
+  z-index: 1;
+}
+:root[data-appearance="modern"] main .entry-layout .fox th:nth-child(2) {
+  z-index: 3;
+}
+:root[data-appearance="modern"] main .entry-layout .fox tr.spacer td {
+  height: 8px;
+  background: var(--wb-head);
+  border-bottom-color: var(--tc-line);
+}
+:root[data-appearance="modern"] main .entry-layout .fox td:is(.c-tag, .c-spec, .c-dn, .c-pn) {
+  color: var(--tc-ink);
+}
+:root[data-appearance="modern"] main .entry-layout .fox td.c-tag {
+  color: #264e65;
+  font-weight: 500;
+}
+:root[data-appearance="modern"] main .entry-layout .fox :is(.c-qty, .c-dn, .c-pn, .c-weight, .c-sum, .c-joints, .c-pos, .c-gasket),
+:root[data-appearance="modern"] main .child:is(.win-total, .win-parts) .fox tr[data-index] :is(td:nth-child(6), td:nth-child(8), td:nth-child(9)),
+:root[data-appearance="modern"] main .child.win-total .fox tr[data-index] td:nth-last-child(-n+3) {
+  text-align: right;
+}
+:root[data-appearance="modern"] main .fox td > input {
+  text-align: inherit;
+}
+:root[data-appearance="modern"] main .entry-layout .fox th:nth-child(4) {
+  background: #f6e6b4;
+  color: #674712;
+}
+:root[data-appearance="modern"] main .entry-layout .fox td.c-qty {
+  background: var(--quantity);
+  color: #493917;
+  font-weight: 600;
+}
+:root[data-appearance="modern"] main .fox tr.group-head td {
+  background: var(--wb-head);
+  color: var(--tc-ink);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  :root[data-appearance="modern"] main .fox tr:is([data-r], [data-index]):not(.on):hover {
+    --cell: var(--wb-hover);
+    --quantity: #ffefc1;
+  }
+  :root[data-appearance="modern"] main .child .fox tr:not(.on):not(.spacer):hover td {
+    box-shadow: none;
+  }
+}
+:root[data-appearance="modern"] main .fox tr.on {
+  --cell: var(--wb-selected);
+  --quantity: #ffe59e;
+}
+:root[data-appearance="modern"] main .fox tr.on td {
+  box-shadow: inset 0 1px var(--wb-edge);
+  border-bottom-color: var(--wb-edge);
+}
+:root[data-appearance="modern"] main .fox tr.on td:not(.marker, .c-qty) {
+  background: var(--cell);
+}
+:root[data-appearance="modern"] main .entry-layout .fox tr.on td.c-tag {
+  color: #0b504b;
+  font-weight: 600;
+}
+:root[data-appearance="modern"] main .entry-layout .fox tr[data-state="held"] .c-qty input {
+  background: #ffe4ce;
+  color: var(--tc-warn);
+  box-shadow: inset 0 -2px #bf5e25;
+}
+:root[data-appearance="modern"] main .entry-layout .fox tr[data-state="zero"]:not(.on) .c-qty input {
+  color: var(--tc-muted);
+  background: #eef2f6;
+}
+:root[data-appearance="modern"] main .entry-layout .fox tr[data-state="blank"]:not(.on) .c-qty input {
+  background: var(--quantity);
+}
+:root[data-appearance="modern"] main .fox td input:focus {
+  background: var(--tc-paper) !important;
+  outline: 2px solid var(--tc-brand);
+  outline-offset: -2px;
+  box-shadow: none;
+  color: var(--tc-ink);
+  text-overflow: clip;
+}
+:root[data-appearance="modern"] main .entry-layout .fox td.c-qty input:focus:not(.badvalue) {
+  background: var(--tc-warm) !important;
+}
+:root[data-appearance="modern"] main .child .fox td input.badvalue {
+  background: #ffe1d7 !important;
+  color: #862a19;
+  box-shadow: inset 0 -2px var(--wb-danger);
+  outline-color: var(--wb-danger);
+}
+
+/* Material entry. Respond to the window's usable area, including app chrome. */
+:root[data-appearance="modern"] main .child.win-entry .wincontent {
+  container: entry / size;
+}
+:root[data-appearance="modern"] main .entry-layout {
+  --tool-gap: clamp(6px, 6.25cqh - 36px, 10px);
+  --tool-col: 94px;
+  --tool-width: clamp(280px, 23cqw, 316px);
+  --field-gap: clamp(5px, 0.65cqw, 12px);
+  grid-template-columns: minmax(0, 1fr) var(--tool-width);
+  grid-template-rows: minmax(155px, 1fr) auto auto;
+  grid-template-areas: "sheet op" "quick op" "bottom bottom";
+  gap: var(--wb-gap) 10px;
+  padding: var(--wb-gap) 10px;
+  min-width: 978px;
+  min-height: 0;
+}
+:root[data-appearance="modern"] main .entry-layout.tools-collapsed {
+  grid-template-areas: "sheet op";
+  grid-template-rows: minmax(155px, 1fr);
+  min-width: min(640px, 100%);
+}
+:root[data-appearance="modern"] main .entry-layout.tools-collapsed :is(.quick, .edit-bottom) {
+  display: none;
+}
+:root[data-appearance="modern"] main .entry-layout :is(button, b, label > span:first-child) {
+  white-space: nowrap;
+}
+:root[data-appearance="modern"] main .entry-layout :is(b, .field) {
+  color: #345064;
+  font-weight: 500;
+}
+:root[data-appearance="modern"] main .entry-layout :is(.field input, .field select) {
+  color: var(--tc-ink);
+  font-weight: 400;
+}
+:root[data-appearance="modern"] main .child .combo input {
+  width: 100%;
+  padding-right: 19px;
+}
+:root[data-appearance="modern"] main .child .combo::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  top: calc(50% - 4px);
+  right: 8px;
+  background: transparent;
+  border: solid var(--tc-muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+:root[data-appearance="modern"] main .child .combo:focus-within::after {
+  border-color: var(--tc-brand);
+}
+
+/* The range fields share the row of the delete action they limit. */
+:root[data-appearance="modern"] main .entry-layout .op {
+  --control: inherit;
+  display: grid;
+  grid-template-columns: var(--tool-col) minmax(0, 1fr);
+  align-items: center;
+  align-content: start;
+  gap: var(--tool-gap) 6px;
+  min-width: 0;
+  padding: 0 1px 2px 10px;
+  border-left: 1px solid var(--tc-line);
+}
+:root[data-appearance="modern"] main .op :is(.op-grid, .tagsearch, .bar) {
+  grid-column: 1 / -1;
+  gap: var(--tool-gap) 6px;
+}
+:root[data-appearance="modern"] main .op .op-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  padding: 0 0 var(--tool-gap);
+  border-bottom: 1px solid var(--tc-line);
+}
+:root[data-appearance="modern"] main .op .stack {
+  gap: var(--tool-gap);
+}
+:root[data-appearance="modern"] main .op .radios {
+  gap: 2px;
+  padding: 0 0 0 4px;
+}
+:root[data-appearance="modern"] main .op .radios label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+:root[data-appearance="modern"] main .op .radios label:has(:checked) {
+  color: var(--tc-brand);
+  font-weight: 600;
+}
+:root[data-appearance="modern"] main .op .radios input {
+  accent-color: var(--tc-brand);
+}
+:root[data-appearance="modern"] main .op .op-grid .field {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 5px;
+  width: auto;
+}
+:root[data-appearance="modern"] main .op .op-grid .field input {
+  flex: 1;
+  width: 0;
+  color: var(--tc-ink);
+}
+:root[data-appearance="modern"] main .op .op-grid .field input:focus {
+  background: var(--tc-paper);
+}
+:root[data-appearance="modern"] main .op .op-pairs {
+  display: contents;
+}
+:root[data-appearance="modern"] main .op .op-pairs > span {
+  display: none;
+}
+:root[data-appearance="modern"] main .op .op-pairs [data-a="replace"] {
+  grid-column: 1 / -1;
+}
+:root[data-appearance="modern"] main .op .rowrange {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 3px;
+  margin: 0;
+}
+:root[data-appearance="modern"] main .op .rowrange input {
+  width: 100%;
+  text-align: center;
+  padding-inline: 2px;
+}
+:root[data-appearance="modern"] main .op .tagsearch {
+  grid-template-columns: var(--tool-col) minmax(0, 1fr);
+  margin: 0;
+  max-width: none;
+}
+:root[data-appearance="modern"] main .op .bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding-top: var(--tool-gap);
+  border-top: 1px solid var(--tc-line);
+  margin-top: 0;
+}
+:root[data-appearance="modern"] main .op button,
+:root[data-appearance="modern"] main .op .bar button {
+  width: 100%;
+  padding: 0 3px;
+  height: var(--control);
+}
+:root[data-appearance="modern"] main .op :is(button, input:not([type="radio"])):focus-visible {
+  outline-offset: -2px;
+}
+:root[data-appearance="modern"] main .op [data-a="item-detail"]:focus-visible {
+  outline-color: var(--tc-paper);
+  outline-offset: -3px;
+}
+:root[data-appearance="modern"] main .child :is(.op, .stdpage, .manager) :is([data-a="del-row"], [data-a="clear-rows"], [data-a="drop-record"], [data-a="clear-lib"], [data-a="clear-extra"]):enabled:not(:active) {
+  color: var(--wb-danger);
+}
+:root[data-appearance="modern"] main .op :is([data-a="del-row"], [data-a="clear-rows"]):enabled:hover {
+  background: #ffede8;
+  border-color: #d09788;
+}
+
+/* Insertion, search and batch work keep their existing DOM and tab order. */
+:root[data-appearance="modern"] main .entry-layout .quick {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 6px clamp(10px, 1.6cqw, 24px);
+}
+:root[data-appearance="modern"] main .quick > div {
+  grid-template-columns: 6em minmax(0, 1.2fr) 2em minmax(0, 1fr) 7em;
+  gap: var(--field-gap);
+}
+:root[data-appearance="modern"] main .quick > div:nth-child(even) {
+  grid-template-columns: 4em minmax(0, 1.2fr) 2em minmax(0, 1fr) 5.5em;
+}
+:root[data-appearance="modern"] main .quick > div:nth-child(even) > b:nth-of-type(2) {
+  text-align: center;
+}
+:root[data-appearance="modern"] main .entry-layout .edit-bottom {
+  width: 100%;
+  gap: 6px;
+  min-width: 0;
+  padding-top: var(--wb-gap);
+  border-top: 1px solid var(--tc-line);
+}
+:root[data-appearance="modern"] main .edit-bottom :is(.finders, .advanced, .bulk) {
+  max-width: none;
+  gap: var(--field-gap);
+}
+:root[data-appearance="modern"] main .edit-bottom .finders {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.45fr) minmax(4em, .85fr)
+    minmax(0, 1fr) minmax(0, .65fr) minmax(0, 1.12fr) minmax(3em, .75fr) minmax(4em, .9fr)
+    auto auto auto auto;
+}
+:root[data-appearance="modern"] main .edit-bottom .field {
+  gap: 3px;
+  line-height: 1.3;
+}
+:root[data-appearance="modern"] main .edit-bottom .advanced {
+  grid-template-columns: minmax(0, 1fr) 7em 8em;
+}
+:root[data-appearance="modern"] main .edit-bottom .bulk {
+  grid-template-columns: auto minmax(0, 1.2fr) auto minmax(0, .92fr)
+    auto minmax(0, 1.1fr) auto minmax(0, .77fr) auto minmax(0, .77fr) 7em 8em;
+}
+:root[data-appearance="modern"] main .edit-bottom button {
+  width: auto;
+  padding-inline: 7px;
+}
+:root[data-appearance="modern"] main .quick button:enabled:not(:hover, :active),
+:root[data-appearance="modern"] main .op [data-a="add-tag"]:enabled:not(:hover, :active),
+:root[data-appearance="modern"] main .edit-bottom [data-a="find"]:enabled:not(:hover, :active) {
+  background: #eef7f4;
+  color: var(--tc-brand);
+  border-color: #b2d4ca;
+  font-weight: 500;
+}
+:root[data-appearance="modern"] main .op [data-a="item-detail"]:enabled:not(:active) {
+  background: var(--tc-brand);
+  border-color: var(--tc-brand);
+  color: var(--tc-paper);
+  font-weight: 600;
+}
+:root[data-appearance="modern"] main .op [data-a="item-detail"]:enabled:hover {
+  background: #0d544e;
+}
+
+@container entry (max-height: 674px) {
+  :root[data-appearance="modern"] main .entry-layout {
+    --tool-gap: clamp(6px, 6.25cqh - 28px, 10px);
+  }
+  :root[data-appearance="modern"] main .entry-layout:not(.tools-collapsed) {
+    grid-template-areas: "sheet op" "quick op" "bottom op";
+  }
+}
+@container entry (max-height: 549px) {
+  :root[data-appearance="modern"] main .entry-layout {
+    --tool-gap: clamp(3px, 6.25cqh - 25px, 8px);
+    --wb-gap: 5px;
+  }
+  :root[data-appearance="modern"] main .op .op-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  :root[data-appearance="modern"] main .op .op-grid .radios {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 0 2px;
+    min-height: 20px;
+  }
+  :root[data-appearance="modern"] main .op .op-grid .stack {
+    display: contents;
+  }
+  :root[data-appearance="modern"] main .op .op-grid button {
+    grid-column: span 2;
+  }
+  :root[data-appearance="modern"] main .op .op-grid :is(.field, [data-a="blank-row"], [data-a="progress"]) {
+    grid-column: span 3;
+  }
+  :root[data-appearance="modern"] main .entry-layout :is(.quick, .edit-bottom) {
+    row-gap: 4px;
+  }
+}
+@container entry (max-width: 1150px) {
+  :root[data-appearance="modern"] main .entry-layout {
+    --field-gap: 4px;
+    --tool-width: 276px;
+    --tool-col: 90px;
+    padding-inline: 7px;
+    column-gap: 7px;
+  }
+  :root[data-appearance="modern"] main .entry-layout .op {
+    padding-left: 7px;
+  }
+  :root[data-appearance="modern"] main .entry-layout .quick {
+    column-gap: 10px;
+  }
+  :root[data-appearance="modern"] main .edit-bottom button {
+    padding-inline: 4px;
+  }
+  :root[data-appearance="modern"] main .edit-bottom .advanced {
+    grid-template-columns: minmax(0, 1fr) 5em 7em;
+  }
+  :root[data-appearance="modern"] main .edit-bottom .bulk {
+    grid-template-columns: auto minmax(0, 1.2fr) auto minmax(0, .95fr)
+      auto minmax(0, 1fr) auto minmax(0, .8fr) auto minmax(0, .8fr) 5em 7em;
+  }
+}
+
+/* Detail tables, reference lists and per-record editing. */
+:root[data-appearance="modern"] main .child.win-media {
+  width: min(824px, 100%);
+}
+:root[data-appearance="modern"] main .child.win-factors {
+  width: min(604px, 100%);
+}
+:root[data-appearance="modern"] main .child.win-paint .wincontent > form {
+  gap: 10px;
+  padding: 12px 16px;
+}
+:root[data-appearance="modern"] main .stdpage {
+  padding: var(--wb-gap) 10px 10px;
+  gap: var(--wb-gap);
+}
+:root[data-appearance="modern"] main .stdpage .explain {
+  color: var(--tc-muted);
+  line-height: 1.5;
+}
+:root[data-appearance="modern"] main .stdpage .bar {
+  gap: 6px;
+}
+:root[data-appearance="modern"] main .stdpage :is(.field, .pick-field) {
+  color: #345064;
+  font-weight: 500;
+}
+:root[data-appearance="modern"] main .stdpage :is(.field, .pick-field) input {
+  color: var(--tc-ink);
+  font-weight: 400;
+}
+:root[data-appearance="modern"] main .stdpage .lib-fields {
+  gap: 5px 14px;
+}
+:root[data-appearance="modern"] main .stdpage .pick-field {
+  grid-template-columns: 6.5em minmax(0, 1fr);
+}
+:root[data-appearance="modern"] main .stdpage .parts-tools {
+  gap: 6px;
+}
+:root[data-appearance="modern"] main .stdpage .audit-head {
+  background: var(--wb-stripe);
+  border: 1px solid var(--tc-line);
+  padding: 8px 10px;
+}
+:root[data-appearance="modern"] main .stdpage .audit-head b {
+  color: var(--tc-brand);
+}
+:root[data-appearance="modern"] main .child .no-data {
+  background: var(--tc-paper);
+  color: var(--tc-muted);
+}
+:root[data-appearance="modern"] main .child .emptywork {
+  position: sticky;
+  left: 0;
+  padding: 18px;
+  color: var(--tc-muted);
+}
+:root[data-appearance="modern"] main .child .manager {
+  padding: var(--wb-gap) 12px 12px;
+  grid-template-columns: minmax(0, 1fr) 142px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 12px;
+}
+:root[data-appearance="modern"] main .child .mgr-buttons {
+  align-items: stretch;
+  gap: 8px;
+  padding-top: 0;
+}
+:root[data-appearance="modern"] main .child .mgr-tools {
+  gap: 8px;
+  border-top: 1px solid var(--tc-line);
+  padding-top: 10px;
+}
+:root[data-appearance="modern"] main .child .mgr-tools b {
+  font-weight: 500;
+}
+:root[data-appearance="modern"] main .child .mgr-tools span {
+  color: var(--tc-muted);
+}
+
+/* These columns have inline widths sized for the classic 12px font. */
+:root[data-appearance="modern"] main .child.win-grades .fox col:not(:first-child) {
+  width: 106px !important;
+}
+:root[data-appearance="modern"] main .child.win-grades .fox col:is(:nth-child(3), :nth-child(6), :nth-child(10), :nth-child(14), :nth-child(17)) {
+  width: 152px !important;
+}
+:root[data-appearance="modern"] main .child.win-media .fox col:nth-child(8) {
+  width: 80px !important;
+}
+:root[data-appearance="modern"] main .child.win-media .fox col:nth-child(9) {
+  width: 96px !important;
+}
+:root[data-appearance="modern"] main .child:is(.win-total, .win-parts) .fox tr[data-index] td:nth-child(6) {
+  background: var(--quantity);
+  color: #493917;
+  font-weight: 600;
+}
+:root[data-appearance="modern"] main .child.win-pending .fox td:last-child {
+  padding-block: 4px;
+}
+:root[data-appearance="modern"] main .child.win-fits .fox tr[data-index] td:nth-child(14),
+:root[data-appearance="modern"] main .child.win-archive .fox tr[data-index] td:last-child {
+  color: var(--tc-warn);
+}
+@media (max-height: 720px) {
+  :root[data-appearance="modern"] main .child {
+    --wb-title: 34px;
+    --wb-gap: 6px;
+  }
+  :root[data-appearance="modern"] main .stdpage .lib-fields {
+    row-gap: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-appearance="modern"] main .child :is(input, select, button) {
+    transition: none;
+  }
+}
