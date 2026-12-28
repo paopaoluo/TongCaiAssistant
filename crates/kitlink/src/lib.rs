@@ -17,26 +17,33 @@ type Result<T> = std::result::Result<T, String>;
 mod host;
 mod peer;
 mod policy;
+pub mod runtime;
 mod wire;
 static START: Mutex<()> = Mutex::new(());
 
-/// Only inspects fixed installation candidates. Does not start WorkbenchKit or any AI.
+/// Cheap UI check. Full verification happens before each launch on the worker.
 pub fn installed() -> bool {
-    host::home().is_some()
+    static PRESENT: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *PRESENT.get_or_init(|| runtime::home().is_some())
 }
 
 /// Run one built-in command. The check command always uses the official release probe.
 pub fn cli(manifest: &Path, command: &str) -> Result<Value> {
+    cli_cancelable(manifest, command, &AtomicBool::new(false))
+}
+
+pub fn cli_cancelable(manifest: &Path, command: &str, cancel: &AtomicBool) -> Result<Value> {
     if !matches!(command, "config" | "check" | "detect") {
         return Err("只支持清单自检、配置和入口检测。".into());
     }
     let manifest = Manifest::open(manifest)?;
-    let (_, value) = Process::run(&manifest, command)?;
+    let (_, value) = Process::run(&manifest, command, cancel)?;
     if command == "check"
         && (value["ok"] != true
             || value["app"] != APP
             || value["sample"] != false
             || value["checked"] != "verify_engine"
+            || !policy::complete_report(&value["tools"])
             || value["verifiedResult"] != true
             || value["rejectedUnknown"] != true)
     {
@@ -55,10 +62,14 @@ pub struct Client {
 impl Client {
     /// Start the official panel without a browser. The supplied path must be next to this host.
     pub fn start(manifest: &Path) -> Result<Self> {
+        Self::start_cancelable(manifest, &AtomicBool::new(false))
+    }
+
+    pub fn start_cancelable(manifest: &Path, cancel: &AtomicBool) -> Result<Self> {
         let manifest = Manifest::open(manifest)?;
         let _guard = START.lock().unwrap_or_else(|e| e.into_inner());
         let path = manifest.unused_session()?;
-        let (mut process, start) = Process::run(&manifest, "panel")?;
+        let (mut process, start) = Process::run(&manifest, "panel", cancel)?;
         let port = host::panel_port(&start)?;
         let pid = process.pid()?;
         let stream = peer::connect(port, pid)?;
@@ -74,7 +85,7 @@ impl Client {
             port,
             &client.ui,
             br#"{"op":"state"}"#,
-            &AtomicBool::new(false),
+            cancel,
             Duration::from_secs(18),
         )?;
         client.accept("state", &state)?;

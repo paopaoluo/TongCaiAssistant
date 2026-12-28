@@ -1,6 +1,6 @@
 [package]
 name = "tc_cadlink"
-version = "3.0.0"
+version = "3.0.1"
 edition = "2024"
 license = "MIT"
 description = "从运行中的 AutoCAD 读取管号并定位文字"

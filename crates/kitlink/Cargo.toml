@@ -1,6 +1,6 @@
 [package]
 name = "tc_kitlink"
-version = "3.0.0"
+version = "3.0.1"
 edition = "2024"
 license = "MIT"
 description = "统材助手与本机 WorkbenchKit 面板的受控连接"
@@ -9,3 +9,9 @@ publish = false
 [dependencies]
 serde_json = "1"
 sha2 = "0.10"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = {version="0.61", features=["Win32_Foundation","Win32_System_Threading"]}
+
+[dev-dependencies]
+tempfile = "3"

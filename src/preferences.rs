@@ -18,6 +18,11 @@ use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 
 const DAY: u64 = 86400;
 const CHANGES: &[&str] = &[
+    "安装包内置 WorkbenchKit 1.3.0 和配套运行环境。只需安装统材助手，原来单独安装的工作台保留不动。",
+    "进入“智能复核 → AI 问答”可检测本机已授权的 AI 软件、网关或本地模型。检测不发送工程内容。",
+    "客户端配置指向当前安装目录。已接入外部 MCP 客户端时，可重新生成配置。",
+];
+const PREVIOUS: &[&str] = &[
     "桌面界面与材料统计改用 Rust 原生程序，基础功能不再依赖 WebView2。",
     "工作台采用蓝灰导航和橙色定位标记，保留经典模式、紧凑行距和快捷键。",
     "CAD 交接支持选区取号、多图导入和图中定位。可成套输出 DXF、图纸目录、设备明细、Excel 及旧 CAD 文本。已安装 AutoCAD 时可选 DWG。",
@@ -941,6 +946,12 @@ impl Panel {
             }
             ui.add_space(8.);
             ui.separator();
+            ui.label(label("3.0.0", 16., DEEP).strong());
+            for t in PREVIOUS {
+                ui.add_space(4.);
+                ui.label(format!("•  {t}"));
+            }
+            ui.add_space(8.);
             ui.label(label("2.2.0", 16., DEEP).strong());
             ui.label("加入设置、签名更新、开机自启、上一存档恢复和自有 DBF 库导入。");
             ui.label(label("2.0", 16., DEEP).strong());

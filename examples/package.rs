@@ -1,4 +1,5 @@
-//! Produce a self-contained, allowlisted Windows installer. No JS runtime, SDK bootstrapper or network required.
+//! Produce a self-contained Windows installer, including the private WorkbenchKit
+//! runtime. Never depend on a separately installed Node or copy user settings.
 #[path = "support/version.rs"]
 mod version;
 
@@ -113,7 +114,7 @@ fn run() -> Result<()> {
     }
     // Check the exact copy that ISCC will package, including when reusing a target directory.
     let _app = version::open_verified(&dir.join("统材助手.exe"))?;
-    // The worker and schema are bundled. No AI provider, model, token or framework runtime is redistributed.
+    // The Rust adapter and its versioned manifest are the only application-specific files.
     let adapter = read_small(&target.join("release/tc-workbench.exe"), 28_000_000)?;
     let workbench = read_small(&project.join("crates/workbench/workbench.json"), 262_144)?;
     let definition: serde_json::Value =
@@ -133,6 +134,25 @@ fn run() -> Result<()> {
     for name in ["tc-workbench.exe", "workbench.json"] {
         lines.push_str(&format!(
             "Source: \"{name}\"; DestDir: \"{{app}}\\mcp\"; Flags: ignoreversion\r\n"
+        ));
+    }
+    // Apply the same non-optional, pinned runtime to both public and local builds.
+    // Do not glob a live installation: it can contain credentials or local models.
+    let source = env::var_os("TC_WORKBENCHKIT_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| project.join("../WorkbenchKit/out/runtime"));
+    let kit = dir.join("runtime");
+    tc_kitlink::runtime::stage(&source, &kit)?;
+    for &(relative, _, _) in tc_kitlink::runtime::FILES {
+        let name = relative.replace('/', "\\");
+        let parent = name.rsplit_once('\\').map_or("", |(path, _)| path);
+        let sub = if parent.is_empty() {
+            String::new()
+        } else {
+            format!("\\{parent}")
+        };
+        lines.push_str(&format!(
+            "Source: \"runtime\\{name}\"; DestDir: \"{{app}}\\mcp\\runtime{sub}\"; Flags: ignoreversion\r\n"
         ));
     }
     put("setup-files.iss", lines.as_bytes())?;

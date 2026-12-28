@@ -10,6 +10,15 @@ const TOOL_NAMES: [&str; 5] = [
     "verify_engine",
 ];
 
+pub(crate) fn complete_report(names: &Value) -> bool {
+    names.as_array().is_some_and(|tools| {
+        tools.len() == TOOL_NAMES.len() + 1
+            && std::iter::once("get_context")
+                .chain(TOOL_NAMES)
+                .all(|name| tools.iter().any(|item| item == name))
+    })
+}
+
 fn text(value: &Value, max: usize) -> Result<&str> {
     value
         .as_str()
@@ -73,8 +82,8 @@ impl Policy {
                 _ => return Err(FORBIDDEN.into()),
             }
         }
-        if seen.is_empty() {
-            return Err("清单里没有统材助手业务工具。".into());
+        if seen.len() != TOOL_NAMES.len() {
+            return Err("工作台业务工具不完整，请重新运行统材助手安装包。".into());
         }
         Ok(policy)
     }
@@ -179,7 +188,10 @@ mod tests {
             "adapter":{"kind":"process","entry":"tc-workbench.exe","args":[]},
             "tools":[
                 {"name":"selection_summary","kind":"read","inputSchema":empty},
-                {"name":"preview_review","kind":"preview","inputSchema":empty}
+                {"name":"preview_review","kind":"preview","inputSchema":empty},
+                {"name":"compare_quantities","kind":"read","inputSchema":empty},
+                {"name":"check_fittings","kind":"read","inputSchema":empty},
+                {"name":"verify_engine","kind":"read","inputSchema":empty}
             ]
         })
     }
@@ -220,15 +232,23 @@ mod tests {
     }
 
     #[test]
-    fn all_declared_tongcai_reads_match_the_installed_contract() {
-        let mut spec = spec();
-        let tools = spec["tools"].as_array_mut().unwrap();
-        for name in ["compare_quantities", "check_fittings", "verify_engine"] {
-            let mut t = tools[0].clone();
-            t["name"] = json!(name);
-            tools.push(t);
+    fn refuses_missing_or_substituted_tools_even_when_arithmetic_works() {
+        for i in 0..TOOL_NAMES.len() {
+            let mut partial = spec();
+            partial["tools"].as_array_mut().unwrap().remove(i);
+            assert!(Policy::from_spec(&partial).is_err());
         }
-        let policy = Policy::from_spec(&spec).unwrap();
+        let names: Vec<_> = std::iter::once("get_context").chain(TOOL_NAMES).collect();
+        assert!(complete_report(&json!(names)));
+        let mut bad = names.clone();
+        bad[0] = "verify_engine";
+        assert!(!complete_report(&json!(bad)));
+        assert!(!complete_report(&json!(["verify_engine", "get_context"])));
+    }
+
+    #[test]
+    fn all_declared_tongcai_reads_match_the_installed_contract() {
+        let policy = Policy::from_spec(&spec()).unwrap();
         for name in [
             "get_context",
             "selection_summary",
@@ -261,13 +281,7 @@ mod tests {
             p.validate(&json!({"op":"call","name":name,"args":{},"revision":"v1"}))
                 .unwrap();
         }
-        for name in [
-            "confirm",
-            "undo",
-            "preview_review",
-            "verify_engine",
-            "other",
-        ] {
+        for name in ["confirm", "undo", "preview_review", "other"] {
             assert!(
                 p.validate(&json!({"op":"call","name":name,"args":{}}))
                     .is_err()

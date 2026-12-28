@@ -9,6 +9,15 @@ fn main() -> Result<(), String> {
         .ok_or("未找到应用目录")?
         .join("mcp")
         .join("workbench.json");
+    let runtime = manifest.with_file_name("runtime");
+    let config = tc_kitlink::cli(&manifest, "config")?;
+    let entry = &config["mcpServers"]["tongcai_assistant"];
+    if entry["command"] != json!(runtime.join("node.exe"))
+        || entry["args"] != json!([runtime.join("wk.cjs"), "serve", manifest])
+    {
+        return Err("客户端配置未使用当前安装包的内置工作台。".into());
+    }
+    println!("MCP configuration uses this installation's private runtime");
     let answer = tc_kitlink::cli(&manifest, "check")?;
     if answer["ok"] != true
         || answer["sample"] != false
@@ -21,10 +30,6 @@ fn main() -> Result<(), String> {
         "verified {} declared tools and resource",
         answer["tools"].as_array().map_or(0, Vec::len)
     );
-    let config = tc_kitlink::cli(&manifest, "config")?;
-    if !config["mcpServers"]["tongcai_assistant"]["args"].is_array() {
-        return Err("本机客户端配置无效".into());
-    }
     let mut host = tc_kitlink::Client::start(&manifest)?;
     let stop = AtomicBool::new(false);
     let state = host.request(&json!({"op":"state"}), &stop)?;

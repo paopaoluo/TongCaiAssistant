@@ -876,6 +876,7 @@ impl eframe::App for App {
         }
     }
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
+        self.studio.shutdown();
         if !self.safe_close {
             let _ = self.commit_inputs();
             let _ = self.store.flush(false);

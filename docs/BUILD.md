@@ -1,6 +1,6 @@
 # Windows x64 构建与验证
 
-仓库的 Cargo 工作区包括原生界面、配管统计、库表、文件交换、录入网格、桌面集成、CAD 联动及两层 WorkbenchKit 接口。支持的发布目标为 `x86_64-pc-windows-gnu`，Rust 2024 edition。3.0.0 在 Windows 上使用 Rust 1.101.0、MinGW-w64 和 Inno Setup 6.7.3 验证。
+仓库的 Cargo 工作区包括原生界面、配管统计、库表、文件交换、录入网格、桌面集成、CAD 联动及两层 WorkbenchKit 接口。支持的发布目标为 `x86_64-pc-windows-gnu`，Rust 2024 edition。3.0.1 在 Windows 上使用 Rust 1.101.0、MinGW-w64 和 Inno Setup 6.7.3 验证。
 
 ## 构建
 
@@ -28,23 +28,27 @@ cargo build --release --workspace --bins --examples --locked
 ## 安装包
 
 1. 准备 Inno Setup 6，并将 `TC_ISCC` 设为编译器 `ISCC.exe` 的完整路径。
-2. [简体中文语言文件](https://raw.githubusercontent.com/jrsoftware/issrc/6ef32198ef1f7b7b375cd4b6b90896c2a58eb4c2/Files/Languages/ChineseSimplified.isl)，保存为 `TongCai-ChineseSimplified.isl`。构建脚本按原始字节校验，避免编辑器更改换行或编码。 将 `TC_LANGUAGE` 设为该文件的完整路径。3.0.0 校验的 SHA-256 为 `e0b0b350e2245f3c5e65586dfe43d574f6e7f06f2261149aba284954b3fc9a8d`。
-3. 在根目录执行以下命令。发布时按 Windows GNU 的锁定依赖重新生成第三方声明，并审查变化。
+2. [简体中文语言文件](https://raw.githubusercontent.com/jrsoftware/issrc/6ef32198ef1f7b7b375cd4b6b90896c2a58eb4c2/Files/Languages/ChineseSimplified.isl)，保存为 `TongCai-ChineseSimplified.isl`。构建脚本按原始字节校验，避免编辑器更改换行或编码。 将 `TC_LANGUAGE` 设为该文件的完整路径。3.0.1 校验的 SHA-256 为 `e0b0b350e2245f3c5e65586dfe43d574f6e7f06f2261149aba284954b3fc9a8d`。
+3. 将 `TC_WORKBENCHKIT_DIR` 设为有权使用的 WorkbenchKit 1.3.0 的 Windows x64 运行目录，默认从同级 WorkbenchKit 工程的 `out/runtime` 读取。只需 Node.js 26.8.1、`wk.cjs`、`providers/dsh-readonly.yml`、`NODE-LICENSE.txt` 与 `THIRD-PARTY.txt`。构建时按 [文件清单](../crates/kitlink/src/runtime.rs) 校验长度和 SHA-256。缺文件或版本不一致会中止打包。升级框架时需同时更新清单。
+4. 在根目录执行以下命令。发布时按 Windows GNU 的锁定依赖重新生成第三方声明，并审查变化。
 
 ```powershell
 cargo run --locked --offline --example notices
 cargo run --release --locked --example package -- --out dist
 ```
 
-安装器只复制指定的主程序、MCP 适配器与清单、许可及使用文档。公开安装包名为 `TongCaiAssistant-Setup-x64.exe`。不要对整个工作目录递归打包。需要自有材料库的本地版本时可额外指定 `--catalog` 和独立的私有输出目录。自有库安装包具有不同的文件名和产品名，不得上传到公开发布渠道。
+安装器只复制指定的主程序、MCP 适配器与清单、五个内置工作台文件、许可及使用文档。公开安装包名为 `TongCaiAssistant-Setup-x64.exe`。不要对整个工作目录递归打包。需要自有材料库的本地版本时可额外指定 `--catalog` 和独立的私有输出目录。自有库安装包具有不同的文件名和产品名，不得上传到公开发布渠道。
 
 安装测试使用全新的临时位置和 `/TCACCEPTANCE=1`。仅为验收实例创建独立卸载项与指向 `--verify` 的入口。测试时先确认路径和卸载项与正式版分离。验证从旧版本升级、保留既有材料库、卸载重装和用原工程副本重开。
 
 ## MCP 与 WorkbenchKit
 
 - 安装后使用 `mcp\tc-workbench.exe --mcp` 启动 stdio 服务。独立客户端应发现 6 个工具和 1 个资源。默认未授权时，`verify_engine` 应返回 6.25 和 6.875，工程查询应被拒绝。
-- 安装 WorkbenchKit 1.3 时，可以在应用目录运行 `wk.cmd check .\mcp\workbench.json --release` 和 `wk.cmd config .\mcp\workbench.json`。检查配置路径确实指向安装目录。
-- 把构建生成的 `workbench_check.exe` 放在与 `mcp` 同级的验收目录运行，可检查真实的 WorkbenchKit 连接、未共享状态、计算和写入拒绝。该工具不会调用模型，不放入发布包。安装程序不替用户注册外部客户端。
+- 在安装目录验证 `& .\mcp\runtime\node.exe .\mcp\runtime\wk.cjs check .\mcp\workbench.json --release` 和 `& .\mcp\runtime\node.exe .\mcp\runtime\wk.cjs config .\mcp\workbench.json`。输出的客户端配置必须指向安装目录里的 `mcp\runtime`，同时检查 `detect` 和 `panel --no-open`。不得依赖系统 Node.js、独立安装或 `WORKBENCHKIT_HOME`。
+- 把构建生成的 `workbench_check.exe` 放在与 `mcp` 同级的验收目录运行，可检查真实的 WorkbenchKit 连接、未共享状态、计算和写入拒绝。该工具会先核对命令、脚本与业务清单的完整路径，路径不对即报错。它不会调用模型，不放入发布包。安装程序不替用户注册外部客户端。
+
+- 运行 `cargo run --locked --release -p tc_kitlink --example kitlink_smoke` 时设置同一 `TC_WORKBENCHKIT_DIR`。脚本会在独立目录复制校验过的组件，检查连接、退出、重新启动与权限拒绝。
+- 重新安装前核对运行目录属于本应用。卸载操作不接管系统 Node.js、独立 WorkbenchKit 和其他软件的文件。请勿复制开发机上的客户端配置、账号或模型文件。
 
 ## 发布检查
 

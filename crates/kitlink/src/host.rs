@@ -1,4 +1,4 @@
-use super::{Result, Value, policy::Policy};
+use super::{Result, Value, policy::Policy, runtime};
 use sha2::{Digest, Sha256};
 use std::{
     env,
@@ -6,13 +6,15 @@ use std::{
     io::{self, BufReader, Read},
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
-    sync::mpsc,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
     thread,
     time::{Duration, Instant},
 };
 
 const MANIFEST: &str = "请使用统材助手安装目录中的 mcp/workbench.json 和配套的 Rust 适配器。";
-const MISSING: &str = "未检测到本机 WorkbenchKit，请核对安装目录。";
 const BUSY: &str = "该应用已有工作台会话，不能复用。请先关闭原面板。";
 const OFFLINE: &str = "工作台服务已退出，请重新打开。";
 const TIMED_OUT: &str = "WorkbenchKit 启动或自检超时，请稍后重试。";
@@ -45,31 +47,19 @@ fn ordinary(meta: &fs::Metadata) -> bool {
 }
 
 // Check named ancestors only. A fresh WorkbenchKit run directory may not exist yet.
-fn directories(dir: &Path, allow_missing: bool) -> bool {
+pub(crate) fn directories(dir: &Path, allow_missing: bool) -> bool {
     local(dir)
         && dir.ancestors().all(|p| match p.symlink_metadata() {
             Ok(meta) => meta.is_dir() && ordinary(&meta),
             Err(e) => allow_missing && e.kind() == io::ErrorKind::NotFound,
         })
 }
-fn regular(file: &Path) -> bool {
+pub(crate) fn regular(file: &Path) -> bool {
     file.symlink_metadata()
         .is_ok_and(|m| m.is_file() && ordinary(&m))
 }
-pub(crate) fn home() -> Option<PathBuf> {
-    [
-        env::var_os("WORKBENCHKIT_HOME").map(PathBuf::from),
-        Some(PathBuf::from("E:/RJ/WorkbenchKit")),
-        env::var_os("LOCALAPPDATA").map(|v| PathBuf::from(v).join("Programs/WorkbenchKit")),
-    ]
-    .into_iter()
-    .flatten()
-    .find(|dir| {
-        directories(dir, false) && regular(&dir.join("node.exe")) && regular(&dir.join("wk.cjs"))
-    })
-}
 
-fn open_local(path: &Path) -> Result<File> {
+pub(crate) fn open_local(path: &Path) -> Result<File> {
     if !regular(path) {
         return Err(MANIFEST.into());
     }
@@ -145,17 +135,70 @@ impl Manifest {
         let target = dir.join(format!("{name:x}.json"));
         match target.symlink_metadata() {
             Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(target),
+            // Only let WorkbenchKit itself reclaim a valid stale record. It
+            // rechecks liveness when publishing. Never delete a foreign file.
+            Ok(_) if abandoned_session(&target) => Ok(target),
             Ok(_) => Err(BUSY.into()),
             Err(_) => Err("无法核对本机工作台的会话状态。".into()),
         }
     }
 }
 
-pub(crate) struct Process(Child);
+#[cfg(windows)]
+fn owner_gone(pid: u32) -> bool {
+    use windows_sys::Win32::{
+        Foundation::{CloseHandle, ERROR_INVALID_PARAMETER, GetLastError},
+        System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION},
+    };
+    if pid <= 4 || pid > i32::MAX as u32 {
+        return false;
+    }
+    // SAFETY: query-only process handle. Treat denied or ambiguous queries as
+    // busy. A live or reused PID is never terminated, contacted or adopted.
+    unsafe {
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if handle.is_null() {
+            return GetLastError() == ERROR_INVALID_PARAMETER;
+        }
+        CloseHandle(handle);
+        false
+    }
+}
+#[cfg(not(windows))]
+fn owner_gone(_: u32) -> bool {
+    false
+}
+
+fn abandoned_session(path: &Path) -> bool {
+    let Ok(record) = read_record(path) else {
+        return false;
+    };
+    let Some(pid) = record["pid"].as_u64().and_then(|n| u32::try_from(n).ok()) else {
+        return false;
+    };
+    let Some(port) = record["port"].as_u64().and_then(|n| u16::try_from(n).ok()) else {
+        return false;
+    };
+    port != 0 && validate_record(&record, pid, port).is_ok() && owner_gone(pid)
+}
+
+fn check_cancel(cancel: &AtomicBool) -> Result<()> {
+    if cancel.load(Ordering::Acquire) {
+        Err(super::wire::CANCELLED.into())
+    } else {
+        Ok(())
+    }
+}
+pub(crate) struct Process {
+    child: Child,
+    _runtime: Vec<File>,
+}
 
 impl Process {
-    pub(crate) fn run(manifest: &Manifest, op: &str) -> Result<(Self, Value)> {
-        let home = home().ok_or(MISSING)?;
+    pub(crate) fn run(manifest: &Manifest, op: &str, cancel: &AtomicBool) -> Result<(Self, Value)> {
+        check_cancel(cancel)?;
+        let home = runtime::home().ok_or(runtime::REPAIR)?;
+        let files = runtime::lock(&home)?;
         let mut cmd = Command::new(home.join("node.exe"));
         cmd.current_dir(&home)
             .arg(home.join("wk.cjs"))
@@ -187,8 +230,14 @@ impl Process {
             _ => return Err("不支持此工作台命令。".into()),
         };
         let deadline = Instant::now() + Duration::from_secs(limit);
-        let mut child = Self(cmd.spawn().map_err(|_| "无法启动本机 WorkbenchKit。")?);
-        let stdout = child.0.stdout.take().ok_or(OFFLINE)?;
+        check_cancel(cancel)?;
+        let mut process = Self {
+            child: cmd
+                .spawn()
+                .map_err(|_| "无法启动内置 AI 工作台，请检查程序文件。")?,
+            _runtime: files,
+        };
+        let stdout = process.child.stdout.take().ok_or(OFFLINE)?;
         let (tx, rx) = mpsc::sync_channel(1);
         thread::Builder::new()
             .spawn(move || {
@@ -199,16 +248,23 @@ impl Process {
                 let _ = tx.send(json.next().and_then(std::result::Result::ok));
             })
             .map_err(|_| "无法读取工作台启动状态。")?;
-        let value = rx
-            .recv_timeout(deadline.saturating_duration_since(Instant::now()))
-            .map_err(|_| TIMED_OUT)?
-            .filter(Value::is_object)
-            .ok_or("工作台未返回有效结果，请核对清单、适配器和版本。")?;
+        let value = loop {
+            check_cancel(cancel)?;
+            let remaining = deadline
+                .checked_duration_since(Instant::now())
+                .ok_or(TIMED_OUT)?;
+            match rx.recv_timeout(remaining.min(Duration::from_millis(80))) {
+                Ok(Some(data)) if data.is_object() => break data,
+                Err(mpsc::RecvTimeoutError::Timeout) => continue,
+                _ => return Err("工作台未返回有效结果，请核对清单、适配器和版本。".into()),
+            }
+        };
         if op != "panel" {
             while let Some(left) = deadline.checked_duration_since(Instant::now()) {
-                if let Some(status) = child.0.try_wait().map_err(|_| OFFLINE)? {
+                check_cancel(cancel)?;
+                if let Some(status) = process.child.try_wait().map_err(|_| OFFLINE)? {
                     return if status.success() {
-                        Ok((child, value))
+                        Ok((process, value))
                     } else {
                         Err("工作台命令未完成。".into())
                     };
@@ -217,13 +273,13 @@ impl Process {
             }
             return Err(TIMED_OUT.into());
         }
-        Ok((child, value))
+        Ok((process, value))
     }
     pub(crate) fn pid(&mut self) -> Result<u32> {
-        if self.0.try_wait().map_err(|_| OFFLINE)?.is_some() {
+        if self.child.try_wait().map_err(|_| OFFLINE)?.is_some() {
             return Err(OFFLINE.into());
         }
-        Ok(self.0.id())
+        Ok(self.child.id())
     }
     pub(crate) fn wait_close(&mut self) {
         let until = Instant::now() + Duration::from_secs(2);
@@ -236,8 +292,8 @@ impl Process {
 impl Drop for Process {
     fn drop(&mut self) {
         // No lookup or kill by a PID supplied by another process.
-        if matches!(self.0.try_wait(), Ok(None)) && self.0.kill().is_ok() {
-            let _ = self.0.wait();
+        if matches!(self.child.try_wait(), Ok(None)) && self.child.kill().is_ok() {
+            let _ = self.child.wait();
         }
     }
 }
@@ -258,6 +314,10 @@ pub(crate) fn panel_port(value: &Value) -> Result<u16> {
 
 // Called only after validating the fresh, non-reused child and its live loopback socket.
 pub(crate) fn read_owned(path: &Path, pid: u32, port: u16) -> Result<[u8; 64]> {
+    validate_record(&read_record(path)?, pid, port)
+}
+
+fn read_record(path: &Path) -> Result<Value> {
     let err = "无法确认本次工作台会话，连接已停止。";
     if !path.parent().is_some_and(|dir| directories(dir, false)) {
         return Err(err.into());
@@ -273,12 +333,16 @@ pub(crate) fn read_owned(path: &Path, pid: u32, port: u16) -> Result<[u8; 64]> {
     }
     let record: Value = serde_json::from_slice(&buf).map_err(|_| err)?;
     buf.fill(0);
-    validate_record(&record, pid, port)
+    Ok(record)
 }
 
 fn validate_record(record: &Value, pid: u32, port: u16) -> Result<[u8; 64]> {
     let err = "无法确认本次工作台会话，连接已停止。";
-    if record["pid"] != pid
+    if !record["bridge"].as_str().is_some_and(|v| {
+        v.len() == 64
+            && v.bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    }) || record["pid"] != pid
         || record["port"] != port
         || !record
             .as_object()
@@ -301,6 +365,22 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    #[test]
+    fn active_and_unrecognized_records_are_never_reclaimed() {
+        assert!(!owner_gone(std::process::id()));
+        assert!(!owner_gone(0));
+        assert!(!owner_gone(u32::MAX));
+        let tmp = tempfile::tempdir().unwrap();
+        let marker = tmp.path().join("session.json");
+        for data in [
+            json!({"pid":77777}),
+            json!({"pid":std::process::id(),"port":1234,"ui":"f".repeat(64),"bridge":"a".repeat(64)}),
+        ] {
+            fs::write(&marker, data.to_string()).unwrap();
+            assert!(!abandoned_session(&marker));
+            assert_eq!(fs::read_to_string(&marker).unwrap(), data.to_string());
+        }
+    }
     #[test]
     fn panel_must_be_new_and_report_a_real_port_without_caller_supplied_addresses() {
         let valid = json!({"running":true,"reused":false,"port":32100});

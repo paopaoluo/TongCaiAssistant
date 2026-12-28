@@ -1,4 +1,4 @@
-//! In-process review coexists with the optional, separately installed WorkbenchKit provider.
+//! Native review and the private WorkbenchKit runtime shipped with this app.
 use crate::{forms::combo, model::*, session::Session, theme::*};
 use egui::{Align, Layout, Ui, vec2};
 use serde_json::json;
@@ -86,6 +86,8 @@ pub struct Studio {
     undo_mark: Option<u64>,
     show_payload: bool,
     client: Host,
+    // Jobs may outlive their panel, but never the application's install lock.
+    workers: Vec<std::thread::JoinHandle<()>>,
     work: Option<Running>,
     routes: Vec<Route>,
     chosen: String,
@@ -173,7 +175,11 @@ fn parse_routes(response: &V, local: bool) -> (Vec<Route>, String, String) {
     } else if list.is_empty() {
         (
             String::new(),
-            "没有检测到可用的问答入口。仍可离线复核或使用 MCP。".into(),
+            if local {
+                "未发现本机模型。请先启动本地模型服务，再点“检测可用入口”。"
+            } else {
+                "暂未发现可用的 AI 账号或服务。请在这台电脑登录支持的 AI 软件，或切换到“本地推理”，再重新检测。"
+            }.into(),
         )
     } else {
         (String::new(), "请选择一个已授权入口。".into())
@@ -206,6 +212,7 @@ impl Studio {
             undo_mark: None,
             show_payload: false,
             client: Arc::new(Mutex::new(None)),
+            workers: Vec::new(),
             work: None,
             routes: vec![],
             chosen: String::new(),
@@ -287,7 +294,23 @@ impl Studio {
         self.status.clear();
         self.details.clear();
         let old = std::mem::replace(&mut self.client, Arc::new(Mutex::new(None)));
-        std::thread::spawn(move || drop(old));
+        if Arc::strong_count(&old) > 1 || old.try_lock().is_ok_and(|slot| slot.is_some()) {
+            self.workers.retain(|worker| !worker.is_finished());
+            self.workers.push(std::thread::spawn(move || drop(old)));
+        }
+    }
+    pub(crate) fn shutdown(&mut self) {
+        self.revoke();
+        for worker in self.workers.drain(..) {
+            let _ = worker.join();
+        }
+        // Release the private panel and its Node/adapter handles before Inno runs.
+        let client = self
+            .client
+            .lock()
+            .unwrap_or_else(|err| err.into_inner())
+            .take();
+        drop(client);
     }
     fn stop_work(&mut self) {
         if let Some(running) = self.work.take() {
@@ -399,12 +422,12 @@ impl Studio {
             }
             self.verified = false;
             self.status =
-                "内置算量校验通过。未检测到 WorkbenchKit，未进行框架 MCP 连接检查。".into();
+                "基本算量校验已通过。内置工作台文件不完整，未通过完整 MCP 自检，请重新运行统材助手安装包。".into();
             self.notify("未启用外部服务。可复制独立 Rust MCP 配置。", false);
             return Ok(());
         }
         if !tc_kitlink::installed() {
-            return Err("本机未检测到 WorkbenchKit。可以使用离线复核及内置 MCP 适配器。".into());
+            return Err(tc_kitlink::runtime::REPAIR.into());
         }
         let key = op.to_owned();
         let revision = self
@@ -429,10 +452,11 @@ impl Studio {
         });
         self.error = false;
         self.notice.clear();
-        std::thread::spawn(move || {
+        self.workers.retain(|worker| !worker.is_finished());
+        let worker = std::thread::spawn(move || {
             let execute = || -> Result<V> {
                 if key == "check" || key == "config" {
-                    return tc_kitlink::cli(&manifest, &key);
+                    return tc_kitlink::cli_cancelable(&manifest, &key, &token);
                 }
                 let mut locked = client
                     .lock()
@@ -441,7 +465,7 @@ impl Studio {
                     return Err("已取消".into());
                 }
                 if locked.is_none() {
-                    *locked = Some(Client::start(&manifest)?)
+                    *locked = Some(Client::start_cancelable(&manifest, &token)?)
                 }
                 let host = locked.as_mut().ok_or("WorkbenchKit 连接不可用")?;
                 if token.load(Ordering::Acquire) {
@@ -464,7 +488,7 @@ impl Studio {
                 if key == "ask" {
                     if let Ok(data) = reply {
                         let local = local_proposal(data, |id| {
-                            host.request(&json!({"op":"dismiss","id":id}), &AtomicBool::new(false))
+                            host.request(&json!({"op":"dismiss","id":id}), &token)
                         });
                         if local.is_err() {
                             *locked = None;
@@ -481,6 +505,7 @@ impl Studio {
             };
             let _ = tx.send(execute());
         });
+        self.workers.push(worker);
         Ok(())
     }
     fn consume(&mut self, key: &str, data: V) -> Result<()> {
@@ -894,13 +919,17 @@ impl Studio {
     }
     fn assistant(&mut self, ui: &mut Ui, session: &Session) {
         caption(ui, "AI 软件与本地模型");
+        if !tc_kitlink::installed() {
+            ui.label(label(tc_kitlink::runtime::REPAIR, 14., AMBER));
+            return;
+        }
         let width = ui.available_width();
         card().show(ui, |ui| {
             ui.set_width((width - 38.).max(240.));
             ui.horizontal_wrapped(|ui| {
                 let software = ui.selectable_label(!self.local, "AI 软件与网关").clicked();
                 let local = ui.selectable_label(self.local, "本地推理").clicked();
-                if software || local {
+                if (software && self.local) || (local && !self.local) {
                     self.stop_work();
                     self.local = local;
                     self.preview = None;
@@ -908,6 +937,9 @@ impl Studio {
                     self.chosen.clear();
                     self.reason.clear();
                     self.answer.clear();
+                    if !self.test && tc_kitlink::installed() {
+                        self.issue(if self.local { "local_list" } else { "apps" }, json!({}));
+                    }
                 }
                 if self.work.is_none() && quiet(ui, "检测可用入口").clicked() {
                     self.issue(if self.local { "local_list" } else { "apps" }, json!({}));
@@ -955,7 +987,7 @@ impl Studio {
                 });
             }
             ui.label(label(
-                "检测不会发送问题。调用软件可能使用其登录账号和云服务。不会自动切换其他提供方。",
+                "工作台已随统材助手安装。请选择自己的 AI 账号或本机模型。检测不会发送问题，问答可能使用所选服务的额度。",
                 12.5,
                 MUTED,
             ));
@@ -1049,7 +1081,7 @@ impl Studio {
         card().show(ui,|ui|{
    ui.set_width((width-38.).max(240.));
    ui.label(label("内置 Rust 进程适配器　·　只读与预览",14.,DEEP));
-   ui.label(label("在 AI 客户端中导入配置前，请核对其数据处理条款。分享仅在此面板主动开启，关闭面板或切换管段后失效。未安装 WorkbenchKit 也可以使用原生 MCP 配置与离线复核。",13.,MUTED));
+   ui.label(label("工作台由统材助手自带，无需另装。外部客户端要使用当前安装目录生成的配置。主动共享后才能读取选区摘要，退出复核或切换管段后授权失效。",13.,MUTED));
   });
     }
     pub fn ui(&mut self, ui: &mut Ui, session: &mut Session) -> Option<String> {
@@ -1072,7 +1104,17 @@ impl Studio {
                     ui.separator();
                     logo(ui, 25.);
                     ui.label(label("智能复核", 17., DEEP).strong());
-                    ui.label(label("WorkbenchKit", 14., BLUE));
+                    if tc_kitlink::installed() {
+                        ui.label(label(
+                            format!("内置 WorkbenchKit {}", tc_kitlink::runtime::VERSION),
+                            14.,
+                            BLUE,
+                        ))
+                        .on_hover_text("已随统材助手安装。AI 问答使用本机已配置的账号或模型。");
+                    } else {
+                        ui.label(label("工作台组件不完整", 14., AMBER))
+                            .on_hover_text(tc_kitlink::runtime::REPAIR);
+                    }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if self.share.is_some() {
                             pill(ui, "匿名统计已共享", true)
@@ -1081,8 +1123,6 @@ impl Studio {
                         }
                         if self.test {
                             ui.label(label("验收模式", 12., MUTED));
-                        } else if !tc_kitlink::installed() {
-                            ui.label(label("未检测到可选工作台", 12., MUTED));
                         }
                     });
                 });
@@ -1198,7 +1238,7 @@ impl Studio {
 }
 impl Drop for Studio {
     fn drop(&mut self) {
-        self.revoke();
+        self.shutdown();
     }
 }
 
@@ -1291,6 +1331,38 @@ mod tests {
 mod lifecycle {
     use super::*;
     use crate::store::Store;
+    #[test]
+    fn shutdown_cancels_and_joins_retired_panel_threads_before_returning() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut panel = Studio::new(tmp.path(), false);
+        let cancel = Arc::new(AtomicBool::new(false));
+        let finished = Arc::new(AtomicBool::new(false));
+        let done = finished.clone();
+        let flag = cancel.clone();
+        let old = panel.client.clone();
+        panel.work = Some(Running {
+            key: "ask".into(),
+            route: String::new(),
+            local: true,
+            cancel,
+            result: mpsc::channel().1,
+            revision: String::new(),
+        });
+        panel.workers.push(std::thread::spawn(move || {
+            let start = Instant::now();
+            while !flag.load(Ordering::Acquire) && start.elapsed() < Duration::from_secs(2) {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            std::thread::sleep(Duration::from_millis(20));
+            drop(old);
+            done.store(flag.load(Ordering::Acquire), Ordering::Release);
+        }));
+        panel.leave();
+        panel.shutdown();
+        assert!(finished.load(Ordering::Acquire));
+        assert!(panel.workers.is_empty());
+        panel.shutdown();
+    }
     #[test]
     fn model_proposals_release_every_ticket_and_never_accept_other_changes() {
         let mut data = json!({"revision":"rev1","preview":{"id":"84901360-c69d-4611-af59-2767ca2fe010",

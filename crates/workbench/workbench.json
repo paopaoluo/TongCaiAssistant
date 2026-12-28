@@ -1,7 +1,7 @@
 {
   "id": "tongcai_assistant",
   "title": "统材助手",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "sample": false,
   "live": false,
   "modelContext": true,

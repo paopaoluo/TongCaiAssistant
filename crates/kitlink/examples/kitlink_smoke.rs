@@ -82,7 +82,28 @@ fn host(root: &Path) {
         drop(client);
         assert!(!marker.try_exists().unwrap());
     }
-    // A prior, even malformed session must not be opened, removed or replaced.
+    // A valid record from an already exited child should not block a restart.
+    // The actual runtime must reclaim it, never our host deleting it blindly.
+    let mut finished = Command::new(root.join("mcp/tc-workbench.exe"));
+    finished.stdin(std::process::Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        finished.creation_flags(0x0800_0000);
+    }
+    let mut proc = finished.spawn().unwrap();
+    let former = proc.id();
+    assert!(proc.wait().unwrap().success());
+    drop(proc);
+    fs::write(
+        &marker,
+        json!({"pid":former,"port":12345,"ui":"a".repeat(64),"bridge":"b".repeat(64)}).to_string(),
+    )
+    .unwrap();
+    drop(Client::start(&manifest).expect("已退出的旧会话应当可以安全恢复"));
+    assert!(!marker.try_exists().unwrap());
+    println!("已核对异常退出后重新建立会话。");
+    // An unrecognized session must never be overwritten.
     fs::write(&marker, b"test marker").unwrap();
     assert!(Client::start(&manifest).is_err());
     assert_eq!(fs::metadata(&marker).unwrap().len(), 11);
@@ -92,6 +113,16 @@ fn host(root: &Path) {
 fn exercise(root: &Path, exe: &Path) -> io::Result<bool> {
     let mcp = root.join("mcp");
     fs::create_dir(&mcp)?;
+    let runtime = env::var_os("TC_WORKBENCHKIT_DIR")
+        .map(std::path::PathBuf::from)
+        .or_else(|| {
+            env::current_exe()
+                .ok()?
+                .parent()
+                .map(|p| p.join(tc_kitlink::runtime::SUBDIR))
+        })
+        .ok_or_else(|| io::Error::other("请设置 TC_WORKBENCHKIT_DIR 指向本版的运行文件"))?;
+    tc_kitlink::runtime::stage(&runtime, &mcp.join("runtime")).map_err(io::Error::other)?;
     let app = root.join("host-test.exe");
     fs::copy(exe, &app)?;
     fs::copy(exe, mcp.join("tc-workbench.exe"))?;
@@ -102,6 +133,9 @@ fn exercise(root: &Path, exe: &Path) -> io::Result<bool> {
         "adapter":{"kind":"process","entry":"tc-workbench.exe","args":[]},
         "tools":[
             {"name":"verify_engine","kind":"read","description":"合成样本求和","inputSchema":schema},
+            {"name":"selection_summary","kind":"read","description":"示例摘要","inputSchema":schema},
+            {"name":"compare_quantities","kind":"read","description":"示例用量","inputSchema":schema},
+            {"name":"check_fittings","kind":"read","description":"示例配套","inputSchema":schema},
             {"name":"preview_review","kind":"preview","description":"用于拒绝测试","inputSchema":schema}
         ],
         "smoke":{"name":"verify_engine","args":{},"expect":{"total":5}}
@@ -113,14 +147,7 @@ fn exercise(root: &Path, exe: &Path) -> io::Result<bool> {
         use std::os::windows::process::CommandExt;
         cmd.creation_flags(0x0800_0000);
     }
-    if env::var_os("WORKBENCHKIT_HOME").is_none()
-        && let Some(dir) = env::var_os("LOCALAPPDATA")
-    {
-        let local = Path::new(&dir).join("Programs/WorkbenchKit");
-        if local.join("wk.cjs").is_file() {
-            cmd.env("WORKBENCHKIT_HOME", local);
-        }
-    }
+    cmd.env_remove("WORKBENCHKIT_HOME");
     Ok(cmd
         .env("LOCALAPPDATA", root.join("isolated"))
         .current_dir(root)
@@ -134,9 +161,6 @@ fn main() -> io::Result<()> {
         Some("tc-workbench.exe") => adapter(),
         Some("host-test.exe") => host(exe.parent().unwrap()),
         _ => {
-            if !installed() {
-                return Err(io::Error::other("请先安装 WorkbenchKit。"));
-            }
             let temp = env::temp_dir();
             let root = temp.join(format!(
                 "统材助手 合成验收-{}-{}",
