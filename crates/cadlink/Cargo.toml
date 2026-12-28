@@ -1,0 +1,19 @@
+[package]
+name = "tc_cadlink"
+version = "3.0.0"
+edition = "2024"
+license = "MIT"
+description = "从运行中的 AutoCAD 读取管号并定位文字"
+publish = false
+
+[dependencies]
+tc_mto = { path = "../mto" }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62.2", features = [
+    "Win32_Foundation",
+    "Win32_System_Com",
+    "Win32_System_Ole",
+    "Win32_System_Registry",
+    "Win32_System_Variant",
+] }

@@ -1,0 +1,19 @@
+[package]
+name = "tc_workbench"
+version = "3.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "统材助手单管段匿名复核与 WorkbenchKit 进程适配器"
+
+[[bin]]
+name = "tc-workbench"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1"
+sha2 = "0.10"
+tc_mto = { path = "../mto" }
+
+[dev-dependencies]
+tempfile = "3"

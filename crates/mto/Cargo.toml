@@ -1,0 +1,13 @@
+[package]
+name = "tc_mto"
+version = "3.0.0"
+edition = "2024"
+license = "MIT"
+description = "离线管段录入、材料计算、配套及汇总追溯"
+
+[dependencies]
+getrandom = "0.4"
+icu_collator = "2"
+icu_locale_core = "2"
+regex = "1"
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }

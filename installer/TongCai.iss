@@ -1,4 +1,4 @@
-﻿; tools/package.py compiles a private copy alongside the verified files below.
+; The Rust packager compiles this template in a private staging folder.
 #include "setup-info.iss"
 
 [Setup]
@@ -6,14 +6,14 @@ AppId=TongCai.Classic.Workbench{code:InstanceSuffix}
 AppName=统材助手
 AppVersion={#TCVersion}
 AppVerName=统材助手 {#TCVersion}
-VersionInfoVersion={#TCVersion}.0.0
-VersionInfoProductName=统材助手
-#ifdef TCOffline
-VersionInfoDescription=统材助手 {#TCVersion} 离线安装
+VersionInfoVersion={#TCVersion}.0
+#ifdef TCCatalog
+VersionInfoProductName=统材助手（自有材料库版）
 #else
-VersionInfoDescription=统材助手 {#TCVersion} 安装程序
+VersionInfoProductName=统材助手
 #endif
-VersionInfoProductVersion={#TCVersion}.0.0
+VersionInfoDescription=统材助手 {#TCVersion}  原生安装程序
+VersionInfoProductVersion={#TCVersion}.0
 DefaultDirName={code:DefaultDirectory}
 DefaultGroupName=统材助手
 PrivilegesRequired=lowest
@@ -42,7 +42,7 @@ UninstallFilesDir={app}\卸载
 SetupIconFile=tc.ico
 OutputDir=.
 OutputBaseFilename={#OutputName}
-Compression=lzma2/normal
+Compression=lzma2/max
 SolidCompression=no
 SetupLogging=yes
 WizardStyle=modern
@@ -55,12 +55,9 @@ Name: "zh_CN"; MessagesFile: "TongCai-ChineseSimplified.isl"
 
 [Files]
 #include "setup-files.iss"
-#ifdef TCOffline
 #ifdef TCCatalog
 Source: "materials.json"; DestDir: "{app}\data"; Flags: onlyifdoesntexist uninsneveruninstall
 #endif
-#endif
-Source: "{#RuntimeInstaller}"; Flags: dontcopy nocompression
 
 [Icons]
 Name: "{userdesktop}\统材助手"; Filename: "{app}\统材助手.exe"; WorkingDir: "{app}"; Comment: "管段材料统计、旧工程核对与出表"; Check: not IsAcceptance
@@ -92,7 +89,10 @@ end;
 function ApplicationMutexes(Param: String): String;
 begin
   Result := 'Local\TongCaiClassic' + InstanceSuffix('');
-  if IsAcceptance then Result := Result + ',Local\TongCaiClassicQA';
+  if IsAcceptance then
+    Result := Result + ',Local\TongCaiClassicQA'
+  else
+    Result := Result + ',Local\TongCaiWorkbenchWorker';
 end;
 
 function DefaultDirectory(Param: String): String;
@@ -132,30 +132,10 @@ begin
   Result := True;
 end;
 
-function RuntimeInstalled(RootKey: Integer): Boolean;
-var
-  Version: String;
-  Separator: Integer;
-begin
-  Result := False;
-  if RegQueryStringValue(RootKey,
-    'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', Version) then begin
-    Separator := Pos('.', Version);
-    if Separator > 1 then Result := StrToIntDef(Copy(Version, 1, Separator-1),0) >= 100;
-    Log('WebView2 Runtime ' + Version);
-  end;
-end;
-
-function HasRuntime: Boolean;
-begin
-  Result := RuntimeInstalled(HKLM32) or RuntimeInstalled(HKCU32);
-end;
-
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
-  ExeName, Runtime: String;
+  ExeName: String;
   Hi, Lo: Cardinal;
-  Code: Integer;
 begin
   Result := '';
   if not IsolatedTarget then begin
@@ -163,11 +143,7 @@ begin
     Exit;
   end;
   if CheckForMutexes(ApplicationMutexes('')) then begin
-    Result := '请先保存并关闭正在运行的统材助手。';
-    Exit;
-  end;
-  if not IsDotNetInstalled(net462, 0) then begin
-    Result := '本机需要 .NET Framework 4.6.2 或更高版本。已保留原工程。';
+    Result := '请先保存并关闭统材助手，并断开正在运行的 MCP 客户端。';
     Exit;
   end;
   ExeName := ExpandConstant('{app}\统材助手.exe');
@@ -176,31 +152,11 @@ begin
       Result := '目标目录内有无法确认版本的同名文件，安装已停止。';
       Exit;
     end;
-    if (Hi > {#TCVersionHi}) or ((Hi = {#TCVersionHi}) and (Lo > 0)) then begin
+    if (Hi > {#TCVersionHi}) or ((Hi = {#TCVersionHi}) and (Lo > {#TCVersionLo})) then begin
       Result := '已经安装较新的统材助手，本次安装不会降级。';
       Exit;
     end;
   end;
-  if HasRuntime then begin
-    Log('TC: existing WebView2 runtime retained');
-    Exit;
-  end;
-  if IsAcceptance then begin
-    Result := '隔离验收要求本机已有 WebView2 运行库，未更改系统组件。';
-    Exit;
-  end;
-  Log('TC: installing Microsoft WebView2 via {#RuntimeInstaller}');
-  ExtractTemporaryFile('{#RuntimeInstaller}');
-  Runtime := ExpandConstant('{tmp}\{#RuntimeInstaller}');
-  if not Exec(Runtime,'/silent /install','',SW_HIDE,ewWaitUntilTerminated,Code) then begin
-    Result := 'WebView2 运行库安装未能启动，请检查当前用户的安装权限。';
-    Exit;
-  end;
-  Log('Microsoft WebView2 runtime installer exit ' + IntToStr(Code));
-  if not HasRuntime then
-    Result := '未检测到可用的 WebView2 运行库，未替换应用。请检查网络和设备安装限制。'
-  else if CheckForMutexes(ApplicationMutexes('')) then
-    Result := '请先保存并关闭正在运行的统材助手。';
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

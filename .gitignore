@@ -30,3 +30,11 @@ __pycache__/
 *.tmp
 *.pem
 *.pfx
+/target/
+**/target/
+crates/*/Cargo.lock
+/dist/
+materials.json
+preferences.json
+*.sig
+/installer/*.isl

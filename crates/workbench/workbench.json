@@ -1,0 +1,81 @@
+{
+  "id": "tongcai_assistant",
+  "title": "统材助手",
+  "version": "3.0.0",
+  "sample": false,
+  "live": false,
+  "modelContext": true,
+  "adapter": {
+    "kind": "process",
+    "entry": "tc-workbench.exe",
+    "args": []
+  },
+  "tools": [
+    {
+      "name": "selection_summary",
+      "kind": "read",
+      "description": "汇总用户已共享的当前管段。用量按材料类别和单位分别统计，使用有效分表量，不含总表系数。",
+      "model": true,
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "compare_quantities",
+      "kind": "read",
+      "description": "核对当前共享管段的旧表对账组数、所选阶段重算量差异、缺行及同组多行计数。",
+      "model": true,
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "check_fittings",
+      "kind": "read",
+      "description": "查看当前共享管段的法兰配套组数、自动试算、手填覆盖及异常计数。",
+      "model": true,
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "preview_review",
+      "kind": "preview",
+      "description": "建议将当前共享管段标记为待复核。只提供预览，须由用户在统材助手中另行确认。",
+      "model": true,
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "verify_engine",
+      "kind": "read",
+      "description": "使用固定的虚构样例验证统材助手的合并算量和系数计算，不读取工程数据。",
+      "model": false,
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    }
+  ],
+  "smoke": {
+    "name": "verify_engine",
+    "args": {},
+    "expect": {
+      "inputRows": 2,
+      "totalRows": 1,
+      "quantity": 6.25,
+      "adjusted": 6.875,
+      "unit": "m"
+    }
+  }
+}

@@ -9,3 +9,6 @@
 *.md text eol=lf
 *.py text eol=lf
 *.png binary -text
+*.ico binary -text
+*.rs text eol=lf
+*.toml text eol=lf

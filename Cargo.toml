@@ -1,0 +1,51 @@
+[package]
+name = "tongcai-assistant"
+version = "3.0.0"
+edition = "2024"
+build = "build.rs"
+license = "MIT"
+description = "统材助手 • 原生 Windows 配管材料统计与核对"
+repository = "https://github.com/paopaoluo/TongCaiAssistant"
+publish = false
+default-run = "tongcai-assistant"
+
+[dependencies]
+serde = { version = "1", features=["derive"] }
+serde_json = "1"
+eframe = { version = "=0.32.3", default-features = false, features=["default_fonts","glow","accesskit","x11"] }
+egui = "=0.32.3"
+rfd = { version = "0.15", default-features=false }
+regex = "1"
+cadrender-dwg = "=0.2.0"
+time = { version = "0.3", features=["formatting","local-offset","parsing"] }
+sha2 = "0.10"
+png = "0.18"
+encoding_rs = "0.8"
+windows-sys = { version="0.61", features=["Win32_Foundation","Win32_Storage_FileSystem","Win32_Storage_Xps","Win32_UI_Controls_Dialogs","Win32_Security","Win32_Security_Cryptography","Win32_System_Threading","Win32_System_Registry","Win32_UI_WindowsAndMessaging","Win32_UI_HiDpi","Win32_System_Console","Win32_Graphics_Gdi","Win32_System_LibraryLoader","Win32_UI_Shell"] }
+
+tc_mto = {path="crates/mto"}
+tc_exchange={path="crates/exchange"}
+tc_desktop={path="crates/desktop"}
+tc_catalog={path="crates/catalog"}
+tc_grid={path="crates/grid"}
+tc_workbench={path="crates/workbench"}
+tc_kitlink={path="crates/kitlink"}
+tc_cadlink={path="crates/cadlink"}
+tempfile="3"
+
+[build-dependencies]
+tauri-winres = "0.3.7"
+
+
+[workspace]
+members=["crates/mto","crates/catalog","crates/desktop","crates/exchange","crates/grid","crates/workbench","crates/kitlink","crates/cadlink"]
+resolver="3"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = "symbols"
+codegen-units = 8
+
+[profile.dev]
+debug = 1

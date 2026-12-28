@@ -1,0 +1,11 @@
+[package]
+name = "tc_grid"
+version = "3.0.0"
+edition = "2024"
+license = "MIT"
+description = "统材助手原生管段材料录入表格"
+publish = false
+
+[dependencies]
+egui = "=0.32.3"
+serde_json = "1"
